@@ -6,16 +6,18 @@ This is the internal companion to `README.md`. It is written for maintainers and
 
 - The desktop UI is implemented with PySide6/Qt. Do not reintroduce Tkinter.
 - TXT-to-EPUB conversion and SMTP delivery remain in the existing Python backend.
-- Paragraph indent and spacing are edited directly on the main page and saved immediately.
+- Paragraph indent, spacing, and cover style are edited under **Book styling** on the main page and saved immediately.
+- The workspace gives the file drop area more room and uses a compact, scrollable queue for larger batches.
 - The Settings dialog is reserved for Kindle delivery and advanced SMTP configuration.
 - The SMTP port is entered without stepper arrows; connection security uses two exclusive buttons. Switching modes updates standard ports (465/587) while preserving custom ports.
 - SMTP delivery uses immutable validated configuration, secure TLS modes, one message per book, structured results, and one bounded transient retry.
 - Conversion and delivery run through `QThreadPool`; UI widgets must only be touched on the main thread.
 - The legacy debug-details panel and its text-widget adapter have been removed.
 - The main window owns a platform-standard Close action, so Command-W closes the window on macOS.
-- TXT conversion generates a deterministic minimalist PNG cover from detected title and author metadata. Every palette keeps a light background and dark text for grayscale Kindle visibility. Rendering is local, supports Chinese text, and does not call an image model or network service.
+- TXT conversion renders the selected **Circle**, **Orbital**, or **Botanical** PNG cover locally. Fresh installs and settings files without a cover style default to **Orbital**. Each batch uses its selected style for all TXT conversions. Normalized title and author seed the palette and layout details. Every palette uses a light background and dark text for grayscale Kindle visibility, and the renderer supports Chinese text.
 - The delivery sidebar opens Amazon's official `https://www.amazon.com/sendtokindle` page through `QDesktopServices`; it does not upload files itself.
-- Conversion preserves opening text before the first chapter. EPUBs are written to a temporary sibling and published with an atomic hard link; existing destinations get numbered alternatives such as `book (1).epub`. Filesystems without hard-link support fail safely rather than overwrite files.
+- Chapter detection requires at least 40 non-whitespace characters after a heading match and before the next match or end of file. Shorter matches and their text stay in the preceding chapter or opening text. If no heading qualifies, all text goes in one `正文` section.
+- EPUBs are written to a temporary sibling and published with an atomic hard link; existing destinations get numbered alternatives such as `book (1).epub`. Filesystems without hard-link support fail safely rather than overwrite files.
 - SMTP acceptance is recorded before connection cleanup, so QUIT errors cannot retry an already accepted message.
 
 ## Source map
@@ -65,8 +67,8 @@ python test/run-convert.py --help
 
 For UI changes, render or launch the app and inspect:
 
-1. Empty and populated queues.
-2. Main-page styling sliders and live value pills.
+1. The enlarged drop area and compact queue with zero files, one file, and enough files to require scrolling.
+2. Main-page styling sliders, live value pills, and the cover style selector. Verify the selected style survives a settings reload and reaches the generated EPUB.
 3. Disabled controls while a worker is running.
 4. Both sections of the Settings dialog, including STARTTLS and implicit TLS selection.
 5. Layout at the minimum supported window size.

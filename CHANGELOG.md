@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 — 2026-12-15
+
+- Added **Circle**, **Orbital**, and **Botanical** cover styles under **Book styling**. The app remembers the choice and defaults to **Orbital**.
+- Enlarged the file drop area and made the conversion queue more compact and scrollable.
+- Keep chapter-like lines with very short following text in the book’s body to avoid spurious table of contents entries.
+
 ## v1.0.0 — 2026-10-15
 
 - Fixed the standard macOS Command-W shortcut so it closes the app window.

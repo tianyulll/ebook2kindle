@@ -1,5 +1,7 @@
 from pathlib import Path
 import re
+
+from cover_styles import DEFAULT_COVER_STYLE
 from txt2epub import txt_to_epub
 
 def extract_metadata(input_path: Path) -> tuple[str, str]:
@@ -49,7 +51,7 @@ def extract_metadata(input_path: Path) -> tuple[str, str]:
 
     return title, author
 
-def convert_format(file_path: str, css: str) -> str:
+def convert_format(file_path: str, css: str, *, cover_style: str = DEFAULT_COVER_STYLE) -> str:
     input_path = Path(file_path)
     input_dir = input_path.parent
 
@@ -68,5 +70,6 @@ def convert_format(file_path: str, css: str) -> str:
         css=css,
         title=auto_title,
         author=auto_author,
+        cover_style=cover_style,
     )
     return str(result.output_epub.resolve())

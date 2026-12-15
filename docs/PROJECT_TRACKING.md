@@ -1,25 +1,25 @@
 # Project tracking
 
-Last updated: 2026-10-15
+Last updated: 2026-12-15
 
 ## Current release status
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| TXT → EPUB conversion | Complete | Encoding, language, chapter splitting, and CSS retained |
-| Batch queue | Complete | Add, remove, clear, progress, and per-file states |
+| TXT → EPUB conversion | Complete | Encoding and language detection, short chapter-match filtering, and CSS |
+| Batch queue | Complete | Larger drop area, compact scrollable queue, and per-file status |
 | Kindle delivery | Complete | Validated per-book submission with STARTTLS/implicit TLS and structured results |
 | Credential storage | Complete | OS credential store with legacy Fernet migration |
 | Background processing | Complete | Qt thread-pool workers keep the UI responsive |
 | Rounded Qt design | Complete | Main window and Settings visually verified |
-| Styling controls | Complete | Main-page indent and spacing sliders with live `em` values |
+| Styling controls | Complete | Indent and spacing sliders plus a saved cover style for TXT batches |
 | Legacy debug UI removal | Complete | Activity and per-file states provide user-facing feedback |
 | macOS packaging | Complete | `.app` and ZIP produced by `build.sh` |
 | Conversion data safety | Complete | Numbered outputs, atomic publication, opening text preserved |
 | SMTP cleanup safety | Complete | Accepted submissions are not retried after QUIT errors |
-| Automatic covers | Complete | Offline English/CJK metadata rendering with grayscale-safe contrast |
+| Automatic covers | Complete | Circle, Orbital, and Botanical styles rendered offline with grayscale-safe contrast |
 | Amazon web delivery link | Complete | Opens the official Send to Kindle site in the default browser |
-| Release documentation | Complete | English installation notes, Chinese usage guide, and formal v1.0.0 release notes |
+| Release documentation | Complete | English installation notes, Chinese usage guide, and bilingual v1.0.1 release notes |
 
 ## Verification checklist
 
@@ -31,11 +31,10 @@ Last updated: 2026-10-15
 - [x] Mocked STARTTLS and implicit-TLS submission.
 - [x] Authentication, recipient, validation, retry, and partial-batch delivery cases.
 - [x] End-to-end background TXT conversion.
-- [x] PyInstaller app launch.
-- [x] ZIP integrity check.
+- [x] PyInstaller app launch and ZIP integrity check for v1.0.0.
 - [x] Automatic cover PNG, EPUB metadata/spine, Chinese wrapping, grayscale contrast, and worker-thread rendering.
 - [x] Official Send to Kindle URL action.
-- [x] All automated tests pass in the `ebook` Conda environment.
+- [x] All 32 v1.0.1 automated tests pass in the `ebook` Conda environment.
 - [ ] Live SMTP delivery against a non-production test account.
 - [ ] Test on a clean macOS account without the development environment.
 
@@ -49,7 +48,7 @@ Last updated: 2026-10-15
 
 ## Release procedure
 
-See [RELEASING.md](RELEASING.md) for tag creation, versioned assets, checksums, and GitHub publication. Current release notes: [v1.0.0](releases/v1.0.0.md).
+See the release procedure for tag creation, versioned assets, checksums, and GitHub publication. [Release procedure](RELEASING.md) · [v1.0.1 release notes](releases/v1.0.1.md)
 
 ```bash
 python -m pip install -r requirements.txt

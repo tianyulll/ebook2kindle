@@ -253,6 +253,29 @@ QPushButton#segmentedButton:checked {
     color: #5549E8;
     background: #FFFFFF;
 }
+QPushButton#coverStyleOption {
+    min-height: 28px;
+    padding: 0 6px;
+    color: #505564;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 12px;
+}
+QPushButton#coverStyleOption:hover {
+    background: #E4E4EC;
+}
+QPushButton#coverStyleOption:checked {
+    color: #5549E8;
+    background: #FFFFFF;
+    border-color: #D4CEF9;
+}
+QPushButton#coverStyleOption:focus {
+    border-color: #6D5DFC;
+}
+QPushButton#coverStyleOption:disabled {
+    color: #878B96;
+}
 QPushButton#securityOption {
     min-height: 42px;
     padding: 0 10px;

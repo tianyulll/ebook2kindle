@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import random
 import sys
 import unicodedata
@@ -16,9 +17,12 @@ from PySide6.QtGui import (
     QImage,
     QLinearGradient,
     QPainter,
+    QPainterPath,
     QPen,
 )
 from PySide6.QtWidgets import QApplication
+
+from cover_styles import DEFAULT_COVER_STYLE, normalize_cover_style
 
 
 COVER_WIDTH = 1600
@@ -130,7 +134,79 @@ def _fit_author(author: str, max_width: float) -> tuple[QFont, str]:
     return font, display_author
 
 
-def render_cover(title: str, author: str) -> QImage:
+def _motif_pen(painter: QPainter, accent: QColor, width: float, opacity: int) -> None:
+    shade = QColor(accent)
+    shade.setAlpha(opacity)
+    pen = QPen(shade)
+    pen.setWidthF(width)
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+
+
+def _draw_orbital(painter: QPainter, accent: QColor) -> None:
+    for angle, y, height, width, opacity in (
+        (-29, 0, 56, 2.25, 255),
+        (-29, -1, 46, 0.85, 175),
+        (32, 3, 44, 1.65, 240),
+        (32, 3, 34, 0.75, 185),
+        (88, -2, 32, 1.1, 210),
+    ):
+        painter.save()
+        painter.rotate(angle)
+        _motif_pen(painter, accent, width, opacity)
+        painter.drawEllipse(QRectF(-48, y - height / 2, 96, height))
+        painter.restore()
+
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(accent)
+    for x, y, radius in ((2, 0, 3.3), (-31, -24, 1.65), (34, 28, 2.05), (35, -28, 1.5)):
+        painter.drawEllipse(QPointF(x, y), radius, radius)
+
+
+def _draw_botanical(painter: QPainter, accent: QColor) -> None:
+    outer = QPainterPath(QPointF(0, -8))
+    outer.cubicTo(-18, -15, -17, -36, 0, -48)
+    outer.cubicTo(17, -36, 18, -15, 0, -8)
+    inner = QPainterPath(QPointF(0, -13))
+    inner.cubicTo(-11, -19, -10, -32, 0, -40)
+    inner.cubicTo(10, -32, 11, -19, 0, -13)
+    for angle in range(0, 360, 45):
+        painter.save()
+        painter.rotate(angle)
+        _motif_pen(painter, accent, 1.8, 255)
+        painter.drawPath(outer)
+        _motif_pen(painter, accent, 0.85, 210)
+        painter.drawPath(inner)
+        painter.restore()
+
+    for radius, width, opacity in ((5, 1.5, 255), (51, 1.0, 220)):
+        _motif_pen(painter, accent, width, opacity)
+        painter.drawEllipse(QPointF(0, 0), radius, radius)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(accent)
+    for angle in range(0, 360, 45):
+        theta = math.radians(22.5 + angle)
+        painter.drawEllipse(QPointF(46 * math.cos(theta), 46 * math.sin(theta)), 1.2, 1.2)
+
+
+def _draw_motif(painter: QPainter, bounds: QRectF, style: str) -> None:
+    if style == "circle":
+        painter.drawEllipse(bounds)
+        return
+
+    accent = painter.pen().color()
+    painter.save()
+    painter.translate(bounds.center())
+    scale = bounds.width() / 100
+    painter.scale(scale, scale)
+    if style == "botanical":
+        _draw_botanical(painter, accent)
+    else:
+        _draw_orbital(painter, accent)
+    painter.restore()
+
+
+def render_cover(title: str, author: str, *, cover_style: str = DEFAULT_COVER_STYLE) -> QImage:
     """Render the cover into a new QImage using only local vector drawing."""
     _ensure_application()
     title = normalize_metadata(title) or "Untitled"
@@ -168,20 +244,27 @@ def render_cover(title: str, author: str) -> QImage:
     motif_size = rng.randint(560, 700)
     motif_x = (COVER_WIDTH - motif_size) / 2 + rng.randint(-110, 110)
     motif_y = rng.randint(1230, 1390)
+    rule_y = motif_y + motif_size / 2 + rng.randint(-80, 80)
+    square_size = rng.randint(44, 72)
+    style = normalize_cover_style(cover_style)
+    motif_bounds = QRectF(motif_x, motif_y, motif_size, motif_size)
     accent = QColor(palette.accent)
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.setPen(QPen(accent, 18, Qt.PenStyle.SolidLine))
-    painter.drawEllipse(QRectF(motif_x, motif_y, motif_size, motif_size))
 
     quiet = QColor(palette.quiet)
     quiet.setAlpha(175)
     painter.setPen(QPen(quiet, 4, Qt.PenStyle.SolidLine))
-    rule_y = motif_y + motif_size / 2 + rng.randint(-80, 80)
-    painter.drawLine(QPointF(175, rule_y), QPointF(COVER_WIDTH - 175, rule_y))
+    if style == "circle":
+        painter.drawLine(QPointF(175, rule_y), QPointF(COVER_WIDTH - 175, rule_y))
+    else:
+        painter.drawLine(QPointF(175, rule_y), QPointF(motif_bounds.left() - 30, rule_y))
+        painter.drawLine(QPointF(motif_bounds.right() + 30, rule_y), QPointF(COVER_WIDTH - 175, rule_y))
+
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(QPen(accent, 18, Qt.PenStyle.SolidLine))
+    _draw_motif(painter, motif_bounds, style)
 
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(accent)
-    square_size = rng.randint(44, 72)
     painter.drawRect(QRectF(COVER_WIDTH - 210, 150, square_size, square_size))
 
     title_font, title_lines, title_is_cjk = _fit_title(title, COVER_WIDTH - 260)
@@ -211,9 +294,9 @@ def render_cover(title: str, author: str) -> QImage:
     return image
 
 
-def generate_cover_png(title: str, author: str) -> bytes:
+def generate_cover_png(title: str, author: str, *, cover_style: str = DEFAULT_COVER_STYLE) -> bytes:
     """Return a standards-compatible PNG cover as bytes."""
-    image = render_cover(title, author)
+    image = render_cover(title, author, cover_style=cover_style)
     data = QByteArray()
     buffer = QBuffer(data)
     if not buffer.open(QIODevice.OpenModeFlag.WriteOnly):

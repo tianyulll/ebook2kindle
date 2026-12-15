@@ -13,11 +13,13 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QButtonGroup,
     QCheckBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QMainWindow,
     QProgressBar,
     QPushButton,
@@ -28,6 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from cover_styles import COVER_STYLES, DEFAULT_COVER_STYLE
 from send2device import (
     DeliveryConfig,
     DeliveryResult,
@@ -113,10 +116,13 @@ class ConversionWorker(QRunnable):
         files: list[str],
         css: str,
         delivery_config: DeliveryConfig | None,
+        *,
+        cover_style: str = DEFAULT_COVER_STYLE,
     ):
         super().__init__()
         self.files = files
         self.css = css
+        self.cover_style = cover_style
         self.delivery_config = delivery_config
         self.send_after = delivery_config is not None
         self.signals = ConversionSignals()
@@ -131,7 +137,7 @@ class ConversionWorker(QRunnable):
             self.signals.file_status.emit(path, "Converting…")
             self.signals.activity.emit(f"Converting {index} of {total}: {Path(path).name}")
             try:
-                output = convert_format(path, self.css)
+                output = convert_format(path, self.css, cover_style=self.cover_style)
                 completed.append((path, output))
                 self.signals.file_status.emit(path, "Converted")
             except Exception as exc:
@@ -224,7 +230,7 @@ class DropZone(QFrame):
         super().__init__(parent)
         self.setObjectName("dropZone")
         self.setAcceptDrops(True)
-        self.setMinimumHeight(178)
+        self.setMinimumHeight(280)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 20, 24, 20)
@@ -268,10 +274,10 @@ class FileRow(QFrame):
         super().__init__(parent)
         self.path = path
         self.setObjectName("queueRow")
-        self.setMinimumHeight(70)
+        self.setMinimumHeight(62)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(13, 10, 10, 10)
+        layout.setContentsMargins(13, 7, 10, 7)
         layout.setSpacing(11)
 
         suffix = Path(path).suffix.upper().lstrip(".") or "FILE"
@@ -366,7 +372,7 @@ class MainWindow(QMainWindow):
 
         self.drop_zone = DropZone(self._choose_files)
         self.drop_zone.files_dropped.connect(self._add_files)
-        layout.addWidget(self.drop_zone)
+        layout.addWidget(self.drop_zone, 3)
         layout.addSpacing(20)
 
         queue_heading = QHBoxLayout()
@@ -379,7 +385,7 @@ class MainWindow(QMainWindow):
 
         self.queue_shell = QFrame()
         self.queue_shell.setObjectName("queueShell")
-        self.queue_shell.setMinimumHeight(190)
+        self.queue_shell.setMinimumHeight(72)
         self.queue_shell.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         queue_shell_layout = QVBoxLayout(self.queue_shell)
         queue_shell_layout.setContentsMargins(1, 1, 1, 1)
@@ -393,6 +399,7 @@ class MainWindow(QMainWindow):
         self.queue_layout = QVBoxLayout(self.queue_content)
         self.queue_layout.setContentsMargins(0, 0, 0, 0)
         self.queue_layout.setSpacing(0)
+        self.queue_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
         self.queue_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.queue_scroll.setWidget(self.queue_content)
         queue_shell_layout.addWidget(self.queue_scroll)
@@ -401,7 +408,7 @@ class MainWindow(QMainWindow):
 
         actions = QHBoxLayout()
         actions.setSpacing(9)
-        actions.addWidget(_label("EPUBs are saved beside their source files.", "muted"), 1)
+        actions.addWidget(_label("EPUBs are saved beside their source files.", "muted", True), 1)
         self.clear_button = QPushButton("Clear")
         self.clear_button.setFixedWidth(76)
         self.clear_button.clicked.connect(self._reset)
@@ -476,13 +483,11 @@ class MainWindow(QMainWindow):
 
         indent_card, self.indent_slider, self.indent_value_label = self._build_style_control(
             "Paragraph indent",
-            "Distance from the left edge",
             round(self.settings.text_indent_em * 10),
             60,
         )
         spacing_card, self.spacing_slider, self.spacing_value_label = self._build_style_control(
             "Paragraph spacing",
-            "Space between paragraphs",
             round(self.settings.paragraph_spacing_em * 10),
             30,
         )
@@ -490,6 +495,9 @@ class MainWindow(QMainWindow):
         self.spacing_slider.valueChanged.connect(self._save_styling)
         layout.addWidget(indent_card)
         layout.addWidget(spacing_card)
+        layout.addWidget(_label("Cover style", "value"))
+        self.cover_style_control = self._build_cover_style_control()
+        layout.addWidget(self.cover_style_control)
 
         layout.addSpacing(12)
         layout.addWidget(_label("Activity", "cardTitle"))
@@ -506,15 +514,14 @@ class MainWindow(QMainWindow):
     def _build_style_control(
         self,
         title: str,
-        caption: str,
         value: int,
         maximum: int,
     ) -> tuple[QFrame, QSlider, QLabel]:
         card = QFrame()
         card.setObjectName("frontStyleSetting")
         card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(12, 10, 12, 12)
-        card_layout.setSpacing(6)
+        card_layout.setContentsMargins(12, 6, 12, 8)
+        card_layout.setSpacing(2)
 
         heading = QHBoxLayout()
         heading.addWidget(_label(title, "value"))
@@ -523,7 +530,6 @@ class MainWindow(QMainWindow):
         value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         heading.addWidget(value_label)
         card_layout.addLayout(heading)
-        card_layout.addWidget(_label(caption, "caption"))
 
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(0, maximum)
@@ -531,6 +537,26 @@ class MainWindow(QMainWindow):
         slider.setValue(value)
         card_layout.addWidget(slider)
         return card, slider, value_label
+
+    def _build_cover_style_control(self) -> QFrame:
+        control = QFrame()
+        control.setObjectName("segmentedControl")
+        options = QHBoxLayout(control)
+        options.setContentsMargins(4, 4, 4, 4)
+        options.setSpacing(4)
+        self.cover_style_group = QButtonGroup(self)
+        self.cover_style_buttons: dict[str, QPushButton] = {}
+        for style, label in COVER_STYLES.items():
+            button = QPushButton(label)
+            button.setObjectName("coverStyleOption")
+            button.setCheckable(True)
+            button.setProperty("coverStyle", style)
+            self.cover_style_group.addButton(button)
+            self.cover_style_buttons[style] = button
+            options.addWidget(button, 1)
+        self.cover_style_buttons[self.settings.cover_style].setChecked(True)
+        self.cover_style_group.idClicked.connect(self._save_styling)
+        return control
 
     def _open_amazon_send_to_kindle(self):
         if not QDesktopServices.openUrl(QUrl(SEND_TO_KINDLE_URL)):
@@ -602,7 +628,7 @@ class MainWindow(QMainWindow):
         if not self.selected_files:
             empty = QWidget()
             empty_layout = QVBoxLayout(empty)
-            empty_layout.setContentsMargins(20, 30, 20, 30)
+            empty_layout.setContentsMargins(20, 12, 20, 12)
             empty_layout.setSpacing(5)
             empty_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
             title = _label("Your conversion queue is empty", "value")
@@ -662,7 +688,7 @@ class MainWindow(QMainWindow):
         self.activity_label.setText("Preparing conversion…")
         self.progress_bar.setValue(0)
 
-        worker = ConversionWorker(files, css, delivery_config)
+        worker = ConversionWorker(files, css, delivery_config, cover_style=self.settings.cover_style)
         worker.signals.file_status.connect(self._set_file_status)
         worker.signals.activity.connect(self.activity_label.setText)
         worker.signals.progress.connect(self.progress_bar.setValue)
@@ -819,10 +845,12 @@ class MainWindow(QMainWindow):
             slider.blockSignals(False)
         self.indent_value_label.setText(f"{self.settings.text_indent_em:.1f} em")
         self.spacing_value_label.setText(f"{self.settings.paragraph_spacing_em:.1f} em")
+        self.cover_style_buttons[self.settings.cover_style].setChecked(True)
 
     def _save_styling(self, _value=None):
         self.settings.text_indent_em = self.indent_slider.value() / 10
         self.settings.paragraph_spacing_em = self.spacing_slider.value() / 10
+        self.settings.cover_style = self.cover_style_group.checkedButton().property("coverStyle")
         self.indent_value_label.setText(f"{self.settings.text_indent_em:.1f} em")
         self.spacing_value_label.setText(f"{self.settings.paragraph_spacing_em:.1f} em")
         try:
@@ -854,6 +882,7 @@ class MainWindow(QMainWindow):
         self.settings_button.setEnabled(not self.is_busy)
         self.indent_slider.setEnabled(not self.is_busy)
         self.spacing_slider.setEnabled(not self.is_busy)
+        self.cover_style_control.setEnabled(not self.is_busy)
         self.drop_zone.choose_button.setEnabled(not self.is_busy)
         self.send_after_check.setEnabled(not self.is_busy)
         self.drop_zone.setAcceptDrops(not self.is_busy)

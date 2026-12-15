@@ -68,6 +68,14 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(payload["schema_version"], 2)
             self.assertFalse(list(Path(directory).glob("*.tmp")))
 
+    def test_missing_or_invalid_cover_style_falls_back_to_orbital(self):
+        self.assertEqual(Settings.from_dict({"schema_version": 2}).cover_style, "orbital")
+        for value in ("triangle", None, 3):
+            with self.subTest(value=value):
+                settings = Settings.from_dict({"cover_style": value, "text_indent_em": 2.5})
+                self.assertEqual(settings.cover_style, "orbital")
+                self.assertEqual(settings.text_indent_em, 2.5)
+
 
 if __name__ == "__main__":
     unittest.main()

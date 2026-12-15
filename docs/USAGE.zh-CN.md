@@ -8,7 +8,7 @@ ebook2kindle 可以将 TXT 小说转换为 EPUB，并通过邮件发送到 Kindl
 
 当前预编译版本适用于 **Apple Silicon（M 系列芯片）Mac，macOS 13 或更高版本**。暂不提供 Intel Mac 或 Windows 安装包。
 
-1. 打开 GitHub Releases，下载 `ebook2kindle-v1.0.0-macos-arm64.zip`，不要把 GitHub 自动生成的 Source code 压缩包当作应用。
+1. 打开 GitHub Releases，从 Assets 列表下载 `ebook2kindle-v1.0.1-macos-arm64.zip`。
 2. 解压，将 `ebook2kindle.app` 拖入“应用程序”，然后打开。
 3. 当前应用尚未经过 Apple Developer ID 签名和公证。如果 macOS 提示无法验证开发者，确认下载来源可信后，按 [Apple 官方说明](https://support.apple.com/guide/mac-help/mh40616/mac)在“系统设置 → 隐私与安全性”中处理该应用的打开提示。
 
@@ -22,15 +22,17 @@ shasum -a 256 -c SHA256SUMS.txt
 
 ## 2. 将 TXT 转换为 EPUB
 
-1. 将 TXT 文件拖入窗口，或点击 **Choose files** 选择文件；支持一次加入多个文件。
-2. 在 **Conversion queue** 中检查文件。点击文件右侧的 **×** 移除单个文件，或点击 **Clear** 清空队列；这些操作不会删除磁盘上的书籍。
-3. 在 **Book styling** 中调整 **Paragraph indent**（段落缩进）和 **Paragraph spacing**（段落间距）。设置会立即保存，并应用于本次队列中的所有 TXT 文件。
+1. 将 TXT 文件拖入窗口的文件拖放区，或点击 **Choose files** 选择文件。支持一次加入多个文件。
+2. 在 **Conversion queue** 中检查文件。列表较长时可滚动查看。点击文件右侧的 **×** 移除单个文件，或点击 **Clear** 清空队列。这些操作只影响队列中的条目。
+3. 在 **Book styling** 中调整 **Paragraph indent**（段落缩进）和 **Paragraph spacing**（段落间距），并选择封面样式。可选样式为 **Circle**（圆形）、**Orbital**（轨道图案）和 **Botanical**（植物图案），默认使用 **Orbital**。应用会保存这些设置，并应用于本次批量转换的所有 TXT 文件。
 4. 只需要转换时，不勾选 **Send after conversion**。点击 **Convert books**。
 5. 状态变为 **Converted** 后，到原 TXT 所在文件夹查看 EPUB。
 
 例如，`小说.txt` 会生成 `小说.epub`。如果同名 EPUB 已存在，则使用 `小说 (1).epub` 等编号名称，不覆盖原文件。源 TXT 保持不变；第一章之前的前言等文字也会保留。
 
-转换时会根据检测到的书名和作者自动生成封面，不需要额外操作。封面采用浅色背景和深色文字，便于黑白 Kindle 屏幕显示，并支持中文长书名自动换行。已有 EPUB 不会被修改或替换封面。
+转换时会在本机生成所选样式的封面。同一本书重新转换时，书名和作者会让配色和版式细节保持一致。封面采用浅色背景和深色文字，便于黑白 Kindle 屏幕显示，并支持中文长书名自动换行。已有 EPUB 的封面会保留。
+
+如果某一行看起来像章节标题，但它之后到下一个疑似标题或文件末尾的正文不足 40 个非空白字符，该行和正文会留在上一章或开头的前言中，避免目录出现多余条目。如果没有符合条件的标题，全文会保存在一个“正文”章节中。
 
 请把 TXT 放在可写的本地文件夹中。安全保存依赖文件系统的硬链接支持；如果外置磁盘或网络共享不支持该功能，请先把 TXT 复制到 Mac 的本地 APFS 磁盘，再转换。
 
@@ -100,4 +102,4 @@ python main.py
 
 如果 `ebook` 环境已存在，跳过创建步骤。以上命令需在下载的源码目录中执行。
 
-v1.0.0 是正式版本，已通过自动化测试、界面检查、应用签名校验和启动测试。独立测试邮箱的真实 SMTP 验证，以及全新 macOS 账号下的安装验证仍待完成。问题反馈请附上操作步骤和错误提示，不要附带邮箱密码。
+v1.0.1 已通过 32 项自动化测试。独立测试邮箱的真实 SMTP 验证，以及全新 macOS 账号下的安装验证仍待完成。反馈问题时，请附上操作步骤和错误提示，并隐藏邮箱密码等凭据。

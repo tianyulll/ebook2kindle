@@ -27,7 +27,7 @@ main.py
 
 Conversions and SMTP delivery run through `QRunnable` objects on `QThreadPool`. Workers communicate structured per-book results to the main thread through Qt signals. Widget access must remain on the main thread.
 
-`cover_generator.py` paints a deterministic 1600×2560 PNG into a `QImage`. Metadata hashing varies the restrained geometry while every palette preserves a light background and dark text. `txt2epub.py` embeds the image, cover metadata, and a non-linear first-position cover page.
+`cover_generator.py` paints a deterministic 1600×2560 PNG into a `QImage`. The style chosen under **Book styling** selects the motif for the batch. The normalized title and author seed the palette and layout details. Every palette preserves a light background and dark text. `txt2epub.py` embeds the image, cover metadata, and a non-linear first-position cover page.
 
 ## Data and secrets
 

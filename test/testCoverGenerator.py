@@ -45,6 +45,24 @@ class CoverGeneratorTests(unittest.TestCase):
         self.assertFalse(image.isNull())
         self.assertEqual((image.width(), image.height()), (COVER_WIDTH, COVER_HEIGHT))
 
+    def test_cover_styles_render_distinct_artwork_and_default_to_orbital(self):
+        title, author = "The Last Light", "Avery Lin"
+        covers = {
+            style: generate_cover_png(title, author, cover_style=style)
+            for style in ("circle", "orbital", "botanical")
+        }
+
+        self.assertEqual(generate_cover_png(title, author), covers["orbital"])
+        motifs = []
+        for style, png in covers.items():
+            with self.subTest(style=style):
+                image = QImage.fromData(QByteArray(png), "PNG")
+                self.assertEqual((image.width(), image.height()), (COVER_WIDTH, COVER_HEIGHT))
+                # Compare the decoded center artwork, independent of PNG encoding.
+                motif = image.copy(0, COVER_HEIGHT // 2, COVER_WIDTH, COVER_HEIGHT // 3)
+                self.assertNotIn(motif, motifs)
+                motifs.append(motif)
+
     def test_long_chinese_metadata_renders_to_png(self):
         cover = generate_cover_png(
             "在漫长的冬夜里寻找一盏不会熄灭的灯",

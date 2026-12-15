@@ -5,6 +5,7 @@ from ebooklib import epub
 from typing import Callable, Optional
 
 from cover_generator import generate_cover_png
+from cover_styles import DEFAULT_COVER_STYLE
 
 import uuid
 import html
@@ -81,17 +82,22 @@ def _normalize_newlines(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
+MIN_CHAPTER_BODY_CHARACTERS = 40
+
+
 def split_into_chapters(text: str) -> list[tuple[str, str]]:
     """
     Split text into chapters using common CN/EN chapter heading patterns.
 
-    Returns list of (title_line, body_text). If no headings found, returns one chapter.
+    Returns a list of (title_line, body_text). If no candidate qualifies, returns one chapter.
 
     Headings matched (start of line):
       - Chinese: 第1章 / 第十二章 / 第1回 / 第三回 / 第1节 / 第三节 (allows spaces)
       - English: Chapter 1 / CHAPTER 1
 
-    Also keeps any leading content before the first heading as a "前言" chapter.
+    A heading needs at least 40 non-whitespace body characters before the next
+    candidate or EOF. Short candidates remain in the surrounding text. Leading
+    content before the first accepted heading is kept as a "前言" chapter.
     """
     text = _normalize_newlines(text)
     lines = text.split("\n")
@@ -100,10 +106,16 @@ def split_into_chapters(text: str) -> list[tuple[str, str]]:
     cn_heading = re.compile(rf"^\s*第\s*{cn_num}\s*(章|回|节)\s*.*$")
     en_heading = re.compile(r"^\s*(?:Chapter|CHAPTER)\s+\d+\s*.*$")
 
+    candidates = [
+        i for i, line in enumerate(lines) if cn_heading.match(line) or en_heading.match(line)
+    ]
     heading_idxs: list[int] = []
-    for i, line in enumerate(lines):
-        if cn_heading.match(line) or en_heading.match(line):
-            heading_idxs.append(i)
+    for start, end in zip(candidates, candidates[1:] + [len(lines)]):
+        body_size = sum(
+            not character.isspace() for line in lines[start + 1 : end] for character in line
+        )
+        if body_size >= MIN_CHAPTER_BODY_CHARACTERS:
+            heading_idxs.append(start)
 
     if not heading_idxs:
         return [("正文", text.strip())]
@@ -165,6 +177,8 @@ def txt_to_epub(
     author: str = "Unknown",
     language: str | None = None,
     log: Optional[Callable[[str], None]] = None,
+    *,
+    cover_style: str = DEFAULT_COVER_STYLE,
 ) -> EpubResult:
     """
     TXT -> EPUB via ebooklib.
@@ -223,7 +237,7 @@ def txt_to_epub(
     _log("Generating cover...")
     book.set_cover(
         "cover.png",
-        generate_cover_png(book_title, book_author),
+        generate_cover_png(book_title, book_author, cover_style=cover_style),
         create_page=True,
     )
 

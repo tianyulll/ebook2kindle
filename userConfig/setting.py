@@ -10,6 +10,8 @@ from cryptography.fernet import Fernet, InvalidToken
 import keyring
 from keyring.errors import KeyringError
 
+from cover_styles import DEFAULT_COVER_STYLE, normalize_cover_style
+
 APP_DIR_NAME = "ebook2kindle" 
 KEYRING_SERVICE = "ebook2kindle.smtp"
 KEYRING_ACCOUNT = "default"
@@ -111,6 +113,7 @@ class Settings:
     smtp_tls_mode: str = "starttls"
     smtp_timeout_seconds: float = 30.0
     smtp_max_retries: int = 1
+    cover_style: str = DEFAULT_COVER_STYLE
 
     # ----- convenience API for UI / sender code -----
     def set_sender_password(self, plain_password: str) -> None:
@@ -196,6 +199,7 @@ class Settings:
         # CSS knobs
         s.text_indent_em = _get_float("text_indent_em", s.text_indent_em)
         s.paragraph_spacing_em = _get_float("paragraph_spacing_em", s.paragraph_spacing_em)
+        s.cover_style = normalize_cover_style(d.get("cover_style"))
 
         # Email settings
         s.kindle_email = _get_str("kindle_email", s.kindle_email).strip()
